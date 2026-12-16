@@ -43,7 +43,7 @@ beforeEach(() => {
   requested = [];
   globalThis.fetch = mock(async (url: string | URL | Request) => {
     const path = String(url).replace(
-      /^https:\/\/cardano-[a-z]+\.blockfrost\.io\/api\/v0/,
+      /^https:\/\/(cardano-[a-z]+\.blockfrost\.io\/api\/v0|chain\.example\/base)/,
       "",
     );
     requested.push(String(url));
@@ -194,6 +194,23 @@ describe("ReadOnlyBlockfrostProvider", () => {
       "cardano-mainnet.blockfrost.io",
       "cardano-preprod.blockfrost.io",
       "cardano-preview.blockfrost.io",
+    ]);
+  });
+
+  test("sends every request to a custom base URL", async () => {
+    routes[`/addresses/${address}`] = { status: 200, body: {} };
+    routes[utxosPath(1)] = { status: 200, body: [] };
+    const provider = new ReadOnlyBlockfrostProvider(
+      "key123",
+      "https://chain.example/base",
+    );
+
+    await provider.getBalance(address, 1);
+    await provider.getUtxos(address, 0);
+
+    expect(requested).toEqual([
+      `https://chain.example/base/addresses/${address}`,
+      `https://chain.example/base${utxosPath(1)}`,
     ]);
   });
 });

@@ -5,10 +5,23 @@ import { ReadOnlyProvider } from "./ReadOnlyProvider.Abstract.class.js";
 
 export class ReadOnlyBlockfrostProvider implements ReadOnlyProvider {
   blockfrostProjectId: string;
+  baseUrl?: string;
   api?: BlockFrostAPI;
 
-  constructor(blockfrostProjectId: string) {
+  /**
+   * @param baseUrl Base of a Blockfrost-compatible API, without a trailing
+   * slash. Defaults to blockfrost.io for the wallet's network.
+   */
+  constructor(blockfrostProjectId: string, baseUrl?: string) {
     this.blockfrostProjectId = blockfrostProjectId;
+    this.baseUrl = baseUrl;
+  }
+
+  private __baseUrl(network: 0 | 1): string {
+    return (
+      this.baseUrl ??
+      `https://cardano-${this.__networkName(network)}.blockfrost.io/api/v0`
+    );
   }
 
   private __networkName(network: 0 | 1): string {
@@ -19,7 +32,7 @@ export class ReadOnlyBlockfrostProvider implements ReadOnlyProvider {
 
   async getBalance(address: string, network: 0 | 1) {
     const response = await fetch(
-      `https://cardano-${this.__networkName(network)}.blockfrost.io/api/v0/addresses/${address}`,
+      `${this.__baseUrl(network)}/addresses/${address}`,
       {
         headers: {
           project_id: this.blockfrostProjectId,
@@ -58,7 +71,7 @@ export class ReadOnlyBlockfrostProvider implements ReadOnlyProvider {
     page: number,
   ): Promise<Responses["address_utxo_content"] | null> {
     const response = await fetch(
-      `https://cardano-${this.__networkName(network)}.blockfrost.io/api/v0/addresses/${address}/utxos?count=100&page=${page}`,
+      `${this.__baseUrl(network)}/addresses/${address}/utxos?count=100&page=${page}`,
       {
         headers: {
           project_id: this.blockfrostProjectId,
